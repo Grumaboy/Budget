@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Наш бюджет</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --text:#1a1a1a;--text2:#555;--text3:#888;--border:#e3e3e3;
+  --muted:#f5f5f5;--danger:#d43d3d;--green:#2e9e5b;--fill:#2e9e5b;
+}
+@media (prefers-color-scheme: dark){
+  :root{--text:#eee;--text2:#bbb;--text3:#888;--border:#3a3a3a;--muted:#2a2a2a;--danger:#ff6b6b;--green:#4cc381;--fill:#4cc381}
+}
+body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:24px;color:var(--text);max-width:640px;margin:24px auto;padding:0 16px;background:transparent}
+button,input{font:inherit}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+table{width:100%;border-collapse:collapse}
+td{padding:6px 4px;border-bottom:1px solid var(--border);font-size:14px;vertical-align:middle}
+td:last-child{text-align:right;white-space:nowrap}
+input[type=number]{width:88px;padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);text-align:right;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--text)}
+.sec{font-size:13px;color:var(--text3);margin:16px 0 4px}
+.big{font-size:30px;font-weight:600;line-height:1.15}
+.card{border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-top:8px}
+.tag{display:inline-block;padding:2px 10px;border-radius:6px;font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+@media (max-width:520px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="auth" style="max-width:360px;margin:40px auto;border:1px solid var(--border);border-radius:12px;padding:20px">
+  <h2 style="font-size:17px;font-weight:600;margin:0 0 12px">Вход в личный бюджет</h2>
+  <input id="aEmail" type="email" placeholder="Email" style="width:100%;padding:6px 8px;margin-bottom:8px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text)">
+  <input id="aPass" type="password" placeholder="Пароль" style="width:100%;padding:6px 8px;margin-bottom:12px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text)">
+  <div style="display:flex;gap:8px">
+    <button id="btnIn" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--text);color:var(--muted);cursor:pointer">Войти</button>
+    <button id="btnUp" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);cursor:pointer">Регистрация</button>
+  </div>
+  <div id="aMsg" style="font-size:13px;color:var(--danger);margin-top:8px"></div>
+</div>
+<div id="app" style="display:none">
+<h1 style="font-size:20px;font-weight:600">Мой бюджет <button id="btnOut" style="float:right;font-size:13px;padding:4px 12px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text3);cursor:pointer">Выйти</button></h1>
+
+<div class="sec">Доходы в месяц</div>
+<table>
+<tr><td>Зарплата на руки</td><td><input type="number" id="sal" value="100000" step="1000"></td></tr>
+<tr><td>Помощь мамы</td><td><input type="number" id="mom" value="10000" step="1000"></td></tr>
+<tr><td>Премия в этом месяце (если пришла)</td><td><input type="number" id="prem" value="0" step="1000"></td></tr>
+</table>
+
+<div class="sec">Обязательные расходы</div>
+<table>
+<tr><td>Жильё (моя доля)</td><td><input type="number" id="rent" value="49000" step="500"></td></tr>
+<tr><td>Рассрочка: процессор</td><td><input type="number" id="r1" value="2147" step="100"></td></tr>
+<tr><td>Рассрочка: видеокарта</td><td><input type="number" id="r2" value="1861" step="100"></td></tr>
+<tr><td>Рассрочка: телефон</td><td><input type="number" id="r3" value="3741" step="100"></td></tr>
+<tr><td>Кредитка Т-банк (мин. платёж)</td><td><input type="number" id="c1p" value="2500" step="100"></td></tr>
+<tr><td>Кредитка Сбер (мин. платёж)</td><td><input type="number" id="c2p" value="3600" step="100"></td></tr>
+<tr><td>Связь, интернет</td><td><input type="number" id="tel" value="800" step="100"></td></tr>
+<tr><td>Подписки</td><td><input type="number" id="subs" value="4000" step="100"></td></tr>
+<tr><td>Транспорт</td><td><input type="number" id="tr" value="500" step="100"></td></tr>
+<tr><td>Прочее регулярное (спорт, уход)</td><td><input type="number" id="misc" value="0" step="500"></td></tr>
+<tr><td>Еда: моя доля на продукты (в неделю)</td><td><input type="number" id="food" value="5000" step="100"></td></tr>
+<tr><td>Обеды/перекусы вне дома (в неделю)</td><td><input type="number" id="lunch" value="2000" step="100"></td></tr>
+</table>
+
+<div class="sec">Долги по кредиткам</div>
+<table>
+<tr><td>Т-банк: долг</td><td><input type="number" id="d1" value="36194" step="1000"></td></tr>
+<tr><td>Т-банк: ставка, % годовых</td><td><input type="number" id="s1" value="29.9" step="0.1"></td></tr>
+<tr><td>Сбер: долг</td><td><input type="number" id="d2" value="74374" step="1000"></td></tr>
+<tr><td>Сбер: ставка, % годовых</td><td><input type="number" id="s2" value="37.8" step="0.1"></td></tr>
+</table>
+
+<div class="grid">
+  <div class="card"><div style="font-size:13px;color:var(--text3)">Свободно в месяц (всего)</div><div class="big num" id="freeM">–</div></div>
+  <div class="card"><div style="font-size:13px;color:var(--text3)">Свободно в неделю (всего)</div><div class="big num" id="freeW">–</div></div>
+  <div class="card"><div style="font-size:13px;color:var(--text3)">Осталось нераспределено в месяц</div><div class="big num" id="leftM">–</div></div>
+  <div class="card"><div style="font-size:13px;color:var(--text3)">Осталось нераспределено в неделю</div><div class="big num" id="leftW">–</div></div>
+  <div class="card"><div style="font-size:13px;color:var(--text3)">Переплата по кредиткам в месяц</div><div class="big num" id="overpay" style="color:var(--danger)">–</div></div>
+  <div class="card"><div style="font-size:13px;color:var(--text3)">Все долги (кредитки + рассрочки)</div><div class="big num" id="allDebt">–</div></div>
+</div>
+
+<div class="sec">Накопления на цели (июль 2027)</div>
+<table>
+<tr><td>Месяцев до цели</td><td><input type="number" id="mnth" value="8" min="1" max="24"></td></tr>
+<tr><td>Сколько премий придёт (по 50 000)</td><td><input type="number" id="premN" value="3" min="0" max="8"></td></tr>
+<tr><td>Моя доля цели</td><td><input type="number" id="share" value="200000" step="10000"></td></tr>
+</table>
+<div class="card" style="margin-top:12px">
+  <div style="display:flex;justify-content:space-between;font-size:14px"><span>Откладываю в месяц: <b class="num" id="saveV">20 000</b></span><span class="num" id="saveTotal">–</span></div>
+  <input type="range" id="save" min="0" max="50000" step="1000" value="0" style="margin:8px 0">
+  <div id="goalBar" style="height:8px;border-radius:4px;background:var(--muted);overflow:hidden"><div id="goalFill" style="height:100%;width:0%;background:var(--fill);transition:width .2s"></div></div>
+  <div id="goalMsg" style="font-size:13px;color:var(--text3);margin-top:8px"></div>
+</div>
+
+
+<h2 style="font-size:17px;font-weight:600;margin-top:24px">Долги: порядок закрытия</h2>
+<div class="sec" style="margin-top:4px">Приоритет (лавинный метод: дорогие первыми)</div>
+<table id="debtTable">
+<tr style="color:var(--text3);font-size:13px"><td style="text-align:left">Долг</td><td>Ставка</td><td>Мин. платёж</td><td>Остаток</td></tr>
+<tr><td style="text-align:left"><b>1. Сбер</b> — все доп. деньги сюда</td><td class="num" id="rt1">–</td><td class="num" id="mp1">–</td><td class="num" id="bl1">–</td></tr>
+<tr><td style="text-align:left"><b>2. Т-банк</b> — после Сбера</td><td class="num" id="rt2">–</td><td class="num" id="mp2">–</td><td class="num" id="bl2">–</td></tr>
+<tr><td style="text-align:left">3. Рассрочки (0%) — только по графику, досрочно не выгодно</td><td class="num">0%</td><td class="num">7 749 ₽</td><td class="num">115 906 ₽</td></tr>
+</table>
+<div class="card" style="margin-top:12px">
+  <div style="display:flex;justify-content:space-between;font-size:14px"><span>Дополнительно на погашение в месяц: <b class="num" id="extraV">20 000</b></span></div>
+  <input type="range" id="extra" min="0" max="50000" step="1000" value="0" style="margin:8px 0">
+  <div class="num" id="payoffMsg" style="font-size:14px"></div>
+  <div class="num" id="payoffSave" style="font-size:13px;color:var(--green);margin-top:4px"></div>
+</div>
+
+<h2 style="font-size:17px;font-weight:600;margin-top:24px">Мои траты</h2>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+  <input id="txAmount" type="number" placeholder="Сумма" min="1" style="width:100px">
+  <select id="txCat" style="padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text)">
+    <option>Еда</option><option>Обеды</option><option>Транспорт</option><option>Подписки</option><option>Развлечения</option><option>Прочее</option>
+  </select>
+  <input id="txNote" type="text" placeholder="Заметка" style="flex:1;min-width:120px;padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text)">
+  <button id="txAdd" style="padding:4px 16px;border:none;border-radius:8px;background:var(--text);color:var(--muted);cursor:pointer">Добавить</button>
+</div>
+<div class="num" id="txTotal" style="font-size:13px;color:var(--text3);margin-bottom:4px"></div>
+<div id="txList"></div>
+</div>
+<script>
+function simDebts(extra){
+  let ds=[{name:'Сбер',bal:v.d2,r:v.s2,min:v.c2p},{name:'Т-банк',bal:v.d1,r:v.s1,min:v.c1p}]
+    .filter(d=>d.bal>0).sort((a,b)=>b.r-a.r);
+  if(!ds.length) return {months:0,interest:0};
+  let months=0,interest=0;
+  while(ds.length&&months<600){
+    months++;
+    let extraLeft=extra;
+    for(const d of ds){
+      d.bal+=d.bal*d.r/1200; interest+=d.bal*d.r/1200;
+      let pay=d.min+extraLeft; extraLeft=0;
+      pay=Math.min(pay,d.bal); d.bal-=pay;
+    }
+    ds=ds.filter(d=>d.bal>0.5);
+  }
+  return {months,interest};
+}
+function updateDebts(){
+const ex=parseFloat($('extra').value)||0;
+const cur=simDebts(ex), base=simDebts(0);
+$('extraV').textContent=fmt(ex);
+if(cur.months===0){$('payoffMsg').textContent='Кредиток нет — можно копить на цели.';$('payoffSave').textContent='';}
+else{
+  $('payoffMsg').innerHTML='Кредитки закроются за <b>'+cur.months+' мес.</b> (только минимумы — за '+base.months+' мес.)';
+  const saved=base.interest-cur.interest;
+  $('payoffSave').textContent=saved>0?'Переплата сократится на '+fmt(saved)+' (с '+fmt(base.interest)+' до '+fmt(cur.interest)+')':'';
+}
+const cards=[{el:['rt1','mp1','bl1'],r:v.s2,min:v.c2p,bal:v.d2},{el:['rt2','mp2','bl2'],r:v.s1,min:v.c1p,bal:v.d1}].sort((a,b)=>b.r-a.r);
+cards.forEach(c=>{$(c.el[0]).textContent=c.r.toFixed(1)+'%';$(c.el[1]).textContent=fmt(c.min);$(c.el[2]).textContent=fmt(c.bal);});
+}
+
+let v={}, free=0;
+const $=id=>document.getElementById(id);
+const ids=['sal','mom','prem','rent','r1','r2','r3','c1p','c2p','tel','subs','tr','misc','food','lunch','d1','s1','d2','s2','mnth','premN','share','save','extra'];
+const fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n))+' ₽';
+function calc(){
+  v={};ids.forEach(i=>v[i]=parseFloat($(i).value)||0);
+  const income=v.sal+v.mom+v.prem;
+  const exp=v.rent+v.r1+v.r2+v.r3+v.c1p+v.c2p+v.tel+v.subs+v.tr+v.misc+(v.food+v.lunch)*4.33;
+  free=income-exp;
+  const saveEl=$('save'), extraEl=$('extra');
+  const maxSave=Math.max(0,Math.floor(free));
+  if((parseFloat(saveEl.value)||0)>maxSave) saveEl.value=maxSave;
+  saveEl.max=maxSave;
+  const maxExtra=Math.max(0,Math.floor(free-(parseFloat(saveEl.value)||0)));
+  if((parseFloat(extraEl.value)||0)>maxExtra) extraEl.value=maxExtra;
+  extraEl.max=maxExtra;
+  v.save=parseFloat(saveEl.value)||0;
+  v.extra=parseFloat(extraEl.value)||0;
+  const leftFree=free-v.save-v.extra;
+  $('freeM').textContent=fmt(free);
+  $('freeM').style.color=free<0?'var(--danger)':'var(--text)';
+  $('freeW').textContent=fmt(free/4.33);
+  $('leftM').textContent=fmt(leftFree);
+  $('leftM').style.color=leftFree<0?'var(--danger)':'var(--text)';
+  $('leftW').textContent=fmt(leftFree/4.33);
+  const op=v.d1*v.s1/1200+v.d2*v.s2/1200;
+  $('overpay').textContent=fmt(op);
+  $('allDebt').textContent=fmt(v.d1+v.d2+38039+14774+63093);
+  const share=v.share;
+  $('saveV').textContent=fmt(v.save);
+  const total=v.save*v.mnth+v.premN*50000;
+  $('saveTotal').textContent='Накоплю: '+fmt(total);
+  const pct=Math.min(100,total/share*100);
+  $('goalFill').style.width=pct+'%';
+  const left=share-total;
+  $('goalMsg').innerHTML=left<=0
+    ?'<span class="tag" style="background:rgba(46,158,91,.15);color:var(--green)">Цель закрыта</span> останется ещё '+fmt(-left)
+    :'Не хватает '+fmt(left)+' до моей доли';
+updateDebts();
+scheduleSave();
+}
+ids.forEach(i=>$(i).addEventListener('input',calc));
+
+// ===== Supabase =====
+const SUPABASE_URL='https://nabjhyeyiekwjbjdbqdj.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_YTiPVB9DLpg1xG708ZG0iQ_edC4yJnf';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+let uid=null, saveTimer=null;
+
+async function saveSettings(){
+  if(!uid)return;
+  const rows=ids.map(k=>({key:k,value:parseFloat($(k).value)||0}));
+  await sb.from('settings').upsert(rows);
+}
+function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveSettings,500);}
+
+async function loadSettings(){
+  const {data}=await sb.from('settings').select('key,value');
+  if(data)data.forEach(r=>{if($(r.key))$(r.key).value=r.value;});
+}
+
+async function loadTx(){
+  const {data}=await sb.from('transactions').select('*').order('created_at',{ascending:false}).limit(50);
+  const list=$('txList');list.innerHTML='';
+  const m=new Date().getMonth(), y=new Date().getFullYear();
+  let sum=0;
+  (data||[]).forEach(t=>{
+    const d=new Date(t.created_at);
+    if(d.getMonth()===m&&d.getFullYear()===y)sum+=Number(t.amount);
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:6px 4px;border-bottom:1px solid var(--border);font-size:14px';
+    row.innerHTML='<span>'+new Intl.NumberFormat('ru-RU').format(t.amount)+' ₽ · '+t.category+(t.note?' · '+t.note:'')+' <span style="color:var(--text3);font-size:12px">'+d.toLocaleDateString('ru-RU')+'</span></span>';
+    const del=document.createElement('button');
+    del.textContent='✕';del.style.cssText='border:none;background:transparent;color:var(--text3);cursor:pointer';
+    del.onclick=async()=>{await sb.from('transactions').delete().eq('id',t.id);loadTx();};
+    row.appendChild(del);list.appendChild(row);
+  });
+  $('txTotal').textContent='Потрачено в этом месяце: '+new Intl.NumberFormat('ru-RU').format(sum)+' ₽';
+}
+
+$('txAdd').onclick=async()=>{
+  const amount=parseFloat($('txAmount').value);
+  if(!uid||!amount||amount<=0)return;
+  await sb.from('transactions').insert({amount,category:$('txCat').value,note:$('txNote').value.trim()});
+  $('txAmount').value='';$('txNote').value='';loadTx();
+};
+
+async function showApp(){
+  $('auth').style.display='none';$('app').style.display='block';
+  await loadSettings();calc();await loadTx();
+}
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(session){uid=session.user.id;showApp();}
+  sb.auth.onAuthStateChange((_e,s)=>{uid=s?s.user.id:null;s?showApp():($('app').style.display='none',$('auth').style.display='block');});
+}
+$('btnIn').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('aEmail').value,password:$('aPass').value});$('aMsg').textContent=error?error.message:'';};
+$('btnUp').onclick=async()=>{const{error}=await sb.auth.signUp({email:$('aEmail').value,password:$('aPass').value});$('aMsg').textContent=error?error.message:'Проверь почту или входи — аккаунт создан.';};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();};
+boot();
+</script>
+</body>
+</html>
