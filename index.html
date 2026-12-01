@@ -128,6 +128,7 @@ h3.sub{font-size:14px;font-weight:600;margin-bottom:10px}
 </div>
 
 <div id="app" style="display:none">
+<div id="diagBanner" style="display:none;position:sticky;top:0;z-index:30;background:var(--red-soft);color:var(--red);font-size:13px;padding:8px 16px;text-align:center"></div>
 <nav class="tabbar">
   <span class="logo">◆ Баланс</span>
   <button class="tab active" data-page="overview">Обзор</button>
@@ -466,7 +467,8 @@ async function saveSettings(){
 function saveDebts(){scheduleSave();}
 function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveSettings,600);}
 async function loadSettings(){
-  const {data}=await sb.from('settings').select('key,value');
+  const {data,error}=await sb.from('settings').select('key,value');
+  if(error){showDiag('Не смог прочитать настройки: '+(error.message||error.code));}
   if(data)data.forEach(r=>{
     if(r.key==='debts'){try{state.debts=JSON.parse(r.value)||[];}catch(e){state.debts=[];}}
     else if($(r.key))$(r.key).value=r.value;
@@ -557,16 +559,30 @@ $('importFile').onchange=async e=>{
     for(const k in s)if(k!=='debts'&&$(k))$(k).value=s[k];
     renderDebts();calc();
     await saveSettings();
-    if(uid)await loadSettings();
-  }catch(_){}};
+    alert('Импортировано и сохранено. Проверь вкладки — цифры должны остаться после обновления.');
+  }catch(err){alert('Импорт не удался: '+(err&&err.message?err.message:err));}};
   r.readAsText(f);
 };
 
 // ===== авторизация =====
+
+function showDiag(msg){const b=$('diagBanner');b.textContent='⚠ '+msg;b.style.display='block';}
+async function diagDb(){
+  try{
+    const {error}=await sb.from('settings').upsert({key:'__diag',value:'1'});
+    if(error){
+      if(/invalid input syntax|type/i.test(error.message||'')) showDiag('База: колонка value ещё числовая — выполни в SQL Editor: alter table settings alter column value type text');
+      else showDiag('База недоступна: '+(error.message||error.code||'неизвестная ошибка')+'. Если проект на паузе — зайди в Supabase и возобнови его.');
+    }else{
+      await sb.from('settings').delete().eq('key','__diag');
+    }
+  }catch(e){showDiag('Связи с базой нет: '+e.message);}
+}
+
 async function showApp(){
   $('auth').style.display='none';$('app').style.display='block';
   sb.auth.getUser().then(({data})=>{if(data.user)$('userEmail').textContent=data.user.email;});
-  await loadSettings();renderDebts();calc();await loadTx();
+  diagDb();await loadSettings();renderDebts();calc();await loadTx();
 }
 async function boot(){
   applyTheme(localStorage.getItem('balance-theme')==='dark');
