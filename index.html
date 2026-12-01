@@ -182,25 +182,6 @@ h3.sub{font-size:14px;font-weight:600;margin-bottom:10px}
       <tr><td>Обеды вне дома (в неделю)</td><td><input type="number" id="lunch" step="100"></td></tr>
       </table>
     </div>
-    <div class="card"><h3 class="sub">Мои долги</h3>
-      <div style="overflow-x:auto"><table id="debtManage">
-        <tr><th>Название</th><th>Остаток</th><th>% год</th><th>Платёж/мес</th><th>Мес. ост.</th><th>из чего</th><th></th></tr>
-      </table></div>
-      <div class="empty" id="debtEmpty">Долгов нет — добавь первый ниже. Для рассрочки ставка 0, укажи сколько месяцев осталось.</div>
-      <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:10px">
-        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Новый долг:</div>
-        <div class="rowflex">
-          <input type="text" id="ndName" placeholder="Название" style="flex:1;min-width:90px">
-          <input type="number" id="ndBal" placeholder="Остаток" min="0" title="Сколько осталось выплатить">
-          <input type="number" id="ndRate" placeholder="%" step="0.1" style="width:64px" title="Ставка % годовых. 0 — для рассрочки">
-          <input type="number" id="ndMin" placeholder="Платёж" min="0" style="width:80px" title="Ежемесячный платёж">
-          <input type="number" id="ndMonths" placeholder="Мес." min="0" style="width:60px" title="Сколько месяцев осталось (для рассрочки)">
-          <select id="ndPer"><option value="m">из зарплаты</option><option value="a">из аванса</option></select>
-          <button id="ndAdd" class="btn-add" style="padding:6px 12px">Добавить</button>
-        </div>
-      </div>
-      <div style="font-size:12px;color:var(--text3);margin-top:8px">«✓» — платёж внесён: остаток и число месяцев уменьшатся. «↓» — досрочное погашение: внесённая сумма уменьшит остаток, сроки и переплата пересчитаются сразу.</div>
-    </div>
     <div class="card"><h3 class="sub">По зарплатам</h3>
       <table>
       <tr><td>Аванс (сумма)</td><td><input type="number" id="adv" value="30000" step="1000"></td></tr>
@@ -252,6 +233,27 @@ h3.sub{font-size:14px;font-weight:600;margin-bottom:10px}
 <!-- ДОЛГИ И ЦЕЛИ -->
 <section class="page" id="page-goals">
   <div class="grid2">
+    <div>
+    <div class="card"><h3 class="sub">Мои долги</h3>
+      <div style="overflow-x:auto"><table id="debtManage">
+        <tr><th>Название</th><th>Остаток</th><th>% год</th><th>Платёж/мес</th><th>Мес. ост.</th><th>из чего</th><th></th></tr>
+      </table></div>
+      <div class="empty" id="debtEmpty">Долгов нет — добавь первый ниже. Для рассрочки ставка 0, укажи сколько месяцев осталось.</div>
+      <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:10px">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Новый долг:</div>
+        <div class="rowflex">
+          <input type="text" id="ndName" placeholder="Название" style="flex:1;min-width:90px">
+          <input type="number" id="ndBal" placeholder="Остаток" min="0" title="Сколько осталось выплатить">
+          <input type="number" id="ndRate" placeholder="%" step="0.1" style="width:64px" title="Ставка % годовых. 0 — для рассрочки">
+          <input type="number" id="ndMin" placeholder="Платёж" min="0" style="width:80px" title="Ежемесячный платёж">
+          <input type="number" id="ndMonths" placeholder="Мес." min="0" style="width:60px" title="Сколько месяцев осталось (для рассрочки)">
+          <select id="ndPer"><option value="m">из зарплаты</option><option value="a">из аванса</option></select>
+          <button id="ndAdd" class="btn-add" style="padding:6px 12px">Добавить</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--text3);margin-top:8px">«✓» — платёж внесён: остаток и число месяцев уменьшатся. «↓» — досрочное погашение: внесённая сумма уменьшит остаток, сроки и переплата пересчитаются сразу.</div>
+    </div>
+    
     <div class="card">
       <h3 class="sub">Порядок закрытия (сначала дорогие)</h3>
       <table>
@@ -263,6 +265,7 @@ h3.sub{font-size:14px;font-weight:600;margin-bottom:10px}
       <input type="range" id="extra" min="0" max="50000" step="500" value="0">
       <div class="num" id="payoffMsg" style="font-size:13px;margin-top:6px"></div>
       <div class="num" id="payoffSave" style="font-size:13px;color:var(--green)"></div>
+    </div>
     </div>
     <div class="card">
       <h3 class="sub">Накопления на цели</h3>
