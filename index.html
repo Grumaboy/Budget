@@ -450,9 +450,9 @@ function setText(){for(let i=0;i<arguments.length;i+=2)$(arguments[i]).textConte
 // ===== сохранение / загрузка настроек =====
 async function saveSettings(){
   if(!uid)return;
-  const rows=ids.map(k=>({key:k,value:String(parseFloat($(k).value)||0)}));
+  const rows=ids.map(k=>({user_id:uid,key:k,value:String(parseFloat($(k).value)||0)}));
   const r1=await sb.from('settings').upsert(rows);
-  const r2=await sb.from('settings').upsert({key:'debts',value:JSON.stringify(state.debts)});
+  const r2=await sb.from('settings').upsert({user_id:uid,key:'debts',value:JSON.stringify(state.debts)});
   const err=(r1&&r1.error)||(r2&&r2.error);
   const st=$('saveStatus');
   if(err){
@@ -513,7 +513,7 @@ function renderTx(){
 }
 async function addTx(amount,cat,note){
   if(!uid||!amount||amount<=0)return;
-  await sb.from('transactions').insert({amount,category:cat,note});
+  await sb.from('transactions').insert({user_id:uid,amount,category:cat,note});
   await loadTx();
 }
 $('txAdd').onclick=()=>{addTx(parseFloat($('txAmount').value),$('txCat').value,$('txNote').value.trim());$('txAmount').value='';$('txNote').value='';};
@@ -569,7 +569,7 @@ $('importFile').onchange=async e=>{
 function showDiag(msg){const b=$('diagBanner');b.textContent='⚠ '+msg;b.style.display='block';}
 async function diagDb(){
   try{
-    const {error}=await sb.from('settings').upsert({key:'__diag',value:'1'});
+    const {error}=await sb.from('settings').upsert({user_id:uid,key:'__diag',value:'1'});
     if(error){
       if(/invalid input syntax|type/i.test(error.message||'')) showDiag('База: колонка value ещё числовая — выполни в SQL Editor: alter table settings alter column value type text');
       else showDiag('База недоступна: '+(error.message||error.code||'неизвестная ошибка')+'. Если проект на паузе — зайди в Supabase и возобнови его.');
@@ -678,7 +678,7 @@ $('shSave').onclick=async()=>{
   const amount=parseFloat($('shAmount').value);
   if(!uid||!amount||amount<=0)return;
   const created_at=$('shDate').value?($('shDate').value+'T12:00:00'):new Date().toISOString();
-  await sb.from('transactions').insert({amount,category:$('shCat').value,note:$('shNote').value.trim(),created_at});
+  await sb.from('transactions').insert({user_id:uid,amount,category:$('shCat').value,note:$('shNote').value.trim(),created_at});
   await loadTx();closeShot();
   $('shotPreviewWrap').innerHTML='';$('shotStatus').textContent='';$('shotForm').style.display='none';$('shSave').style.display='none';
 };
