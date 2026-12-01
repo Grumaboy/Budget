@@ -136,7 +136,7 @@ h3.sub{font-size:14px;font-weight:600;margin-bottom:10px}
   <button class="tab" data-page="goals">Долги и цели</button>
   <button class="tab" data-page="settings">Настройки</button>
   <button class="btn-add" id="btnQuickAdd">+ Трата</button>
-  <span class="user"><span id="userEmail"></span><button class="linkbtn" id="btnOut">выйти</button></span>
+  <span class="user"><span id="saveStatus" style="font-size:11px"></span><span id="userEmail"></span><button class="linkbtn" id="btnOut">выйти</button></span>
 </nav>
 
 <main>
@@ -450,8 +450,18 @@ function setText(){for(let i=0;i<arguments.length;i+=2)$(arguments[i]).textConte
 async function saveSettings(){
   if(!uid)return;
   const rows=ids.map(k=>({key:k,value:String(parseFloat($(k).value)||0)}));
-  rows.push({key:'debts',value:JSON.stringify(state.debts)});
-  await sb.from('settings').upsert(rows);
+  const r1=await sb.from('settings').upsert(rows);
+  const r2=await sb.from('settings').upsert({key:'debts',value:JSON.stringify(state.debts)});
+  const err=(r1&&r1.error)||(r2&&r2.error);
+  const st=$('saveStatus');
+  if(err){
+    st.textContent='⚠ не сохранено';
+    st.style.color='var(--red)';
+    console.warn('Ошибка сохранения. Для списка долгов нужна миграция: alter table settings alter column value type text', err);
+  }else{
+    st.textContent='сохранено ✓';
+    st.style.color='var(--text3)';
+  }
 }
 function saveDebts(){scheduleSave();}
 function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveSettings,600);}
@@ -541,7 +551,14 @@ $('btnImport').onclick=()=>$('importFile').click();
 $('importFile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   const r=new FileReader();
-  r.onload=async()=>{try{const s=JSON.parse(r.result);if(s.debts){try{state.debts=JSON.parse(s.debts)||[];}catch(e){state.debts=[];}}for(const k in s)if(k!=='debts'&&$(k))$(k).value=s[k];renderDebts();calc();}catch(_){}};
+  r.onload=async()=>{try{
+    const s=JSON.parse(r.result);
+    if(s.debts){try{state.debts=JSON.parse(s.debts)||[];}catch(e){state.debts=[];}}
+    for(const k in s)if(k!=='debts'&&$(k))$(k).value=s[k];
+    renderDebts();calc();
+    await saveSettings();
+    if(uid)await loadSettings();
+  }catch(_){}};
   r.readAsText(f);
 };
 
