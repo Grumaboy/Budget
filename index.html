@@ -148,6 +148,11 @@ h3.sub{font-size:14px;font-weight:600;margin-bottom:10px}
     <div class="card"><div class="stat-label">Нераспределено</div><div class="stat-value num" id="leftM">–</div><div class="stat-sub num" id="leftW"></div></div>
     <div class="card"><div class="stat-label">Потрачено в этом месяце</div><div class="stat-value num" id="txMonth" style="color:var(--red)">–</div><div class="stat-sub num" id="txCount"></div></div>
     <div class="card"><div class="stat-label">Переплата по кредиткам</div><div class="stat-value num" id="overpay" style="color:var(--red)">–</div><div class="stat-sub">в месяц, если платить минимум</div></div>
+    <div class="card"><div class="stat-label" id="runLabel">До выплаты</div>
+      <div class="stat-value num" id="runDays">–</div>
+      <div class="stat-sub num" id="runSub"></div>
+      <div class="stat-sub num" id="runDaily" style="color:var(--blue);font-weight:600"></div>
+    </div>
   </div>
   <div class="grid2">
     <div class="card"><h3 class="sub">Последние траты</h3><div id="ovRecent"></div></div>
@@ -443,6 +448,20 @@ function calc(){
   $('ppWarn').textContent=Math.abs(totSplit-totIncome)>1?('Аванс + зарплата = '+fmt(totSplit)+', а доход по полям выше = '+fmt(totIncome)+' — суммы не сходятся.'):'';
   $('ppDaily').textContent='Сейчас период '+(inAdv?'аванса':'зарплаты')+': до следующей выплаты '+du(inAdv?v.mainDay:v.advDay)+' дн., можно тратить ~'+fmt(dailyNow)+'/день (еда и прочая жизнь из этой суммы).';
   $('dailyNow').textContent='~'+fmt(dailyNow)+'/день до '+ (inAdv?'зарплаты '+v.mainDay+'-го':'аванса '+v.advDay+'-го');
+  // сколько осталось до следующей выплаты с учётом долгов периода и трат
+  const startDay=inAdv?v.advDay:v.mainDay;
+  let pStart;
+  if(dNow>=startDay)pStart=new Date(nw.getFullYear(),nw.getMonth(),startDay);
+  else{const pm=new Date(nw.getFullYear(),nw.getMonth(),0);pStart=new Date(pm.getFullYear(),pm.getMonth(),Math.min(startDay,pm.getDate()));}
+  const spentPeriod=txData.filter(t=>new Date(t.created_at)>=pStart).reduce((s,t)=>s+Number(t.amount),0);
+  const periodBudget=inAdv?advLeftP:mainLeftP;
+  const leftUntilPay=periodBudget-spentPeriod;
+  const daysToPay=du(inAdv?v.mainDay:v.advDay);
+  $('runLabel').textContent='До '+(inAdv?'зарплаты':'аванса');
+  $('runDays').textContent=daysToPay+' дн.';
+  $('runDays').style.color=leftUntilPay<0?'var(--red)':'var(--text)';
+  $('runSub').textContent='осталось '+fmt(leftUntilPay)+' (потрачено '+fmt(spentPeriod)+' с '+pStart.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+')';
+  $('runDaily').textContent='~'+fmt(leftUntilPay/Math.max(1,daysToPay))+'/день до выплаты';
   scheduleSave();
 }
 function setText(){for(let i=0;i<arguments.length;i+=2)$(arguments[i]).textContent=arguments[i+1];}
@@ -504,6 +523,7 @@ function renderTx(){
     td.appendChild(del);tr.appendChild(td);tb.appendChild(tr);
   });
   $('expEmpty').style.display=list.length?'none':'block';
+  if(typeof calc==='function')calc();
   setText('expTotal','Итого: '+fmt(list.reduce((s,t)=>s+Number(t.amount),0)));
   // последние на обзоре
   $('ovRecent').innerHTML=txData.slice(0,7).map(t=>{
